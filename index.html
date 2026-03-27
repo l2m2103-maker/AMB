@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Registro de Atividades</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1410;
+    --surface: #161d17;
+    --surface2: #1e271f;
+    --border: #2a3a2b;
+    --accent: #5a9e3a;
+    --accent2: #3d7a24;
+    --text: #d4e8c2;
+    --muted: #6b8c5a;
+    --danger: #c0392b;
+    --input-bg: #111a12;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--accent);
+    padding: 16px 20px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 2px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  header p {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 12px;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .form-wrap {
+    padding: 20px 16px;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.95rem;
+    padding: 12px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a9e3a' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+    cursor: pointer;
+  }
+
+  select option {
+    background: #1a2a1b;
+    color: var(--text);
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(90,158,58,0.15);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 8px;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:active { background: var(--accent2); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    margin-top: 10px;
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    font-size: 0.75rem;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 600;
+    letter-spacing: 1px;
+    padding: 8px;
+    border-radius: 6px;
+    margin-top: 8px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    transition: transform 0.3s ease;
+    z-index: 999;
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Records list */
+  .records-wrap {
+    padding: 16px;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  .record-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .record-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+
+  .record-machine {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+  }
+
+  .record-date {
+    font-size: 0.7rem;
+    color: var(--muted);
+    padding-top: 4px;
+  }
+
+  .record-field {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+
+  .record-field span {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .record-desc {
+    font-size: 0.82rem;
+    color: var(--text);
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-style: italic;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .empty-state .icon {
+    font-size: 2.5rem;
+    margin-bottom: 12px;
+    opacity: 0.4;
+  }
+
+  .empty-state p {
+    font-size: 0.85rem;
+  }
+
+  .records-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .records-count {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--danger);
+    font-size: 0.75rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+  }
+
+  .delete-btn:hover { opacity: 1; }
+
+  .field-required { border-color: #c0392b !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Registro de Atividades</h1>
+  <p>Máquinas Agrícolas</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('form')">Novo Registro</div>
+  <div class="tab" onclick="switchTab('records')">Registros</div>
+</div>
+
+<!-- FORM TAB -->
+<div id="tab-form" class="tab-content active">
+  <div class="form-wrap">
+
+    <div class="field">
+      <label>Máquina</label>
+      <select id="maquina">
+        <option value="">Selecione...</option>
+        <option>BMI 125</option>
+        <option>BH 160</option>
+        <option>COLHEITADEIRA</option>
+        <option>CASE 230</option>
+        <option>CARREGADEIRA</option>
+        <option>IMPERADOR</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Empresa</label>
+      <select id="empresa">
+        <option value="">Selecione...</option>
+        <option>AMB</option>
+        <option>MSA</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Atividade</label>
+      <select id="atividade">
+        <option value="">Selecione...</option>
+        <option>1a Alimentacao Animal Rotacionado - pastos - ROTA</option>
+        <option>1a Alimentacao Animal Rotacionado - pastos pivô - ROTAPV</option>
+        <option>1o Calcareamento - pastos - ROTA</option>
+        <option>2a Alimentacao Animal Rotacionado - pastos - ROTA</option>
+        <option>2a Alimentacao Animal Rotacionado - pastos pivô - ROTAPV</option>
+        <option>Aceiros - AMB - INFRA</option>
+        <option>Adubação Completa - pastos - ROTA</option>
+        <option>Adubação Completa - pastos pivô - ROTAPV</option>
+        <option>Adubação de Cobertura - pastos - ROTA</option>
+        <option>Adubação de Cobertura - pastos pivô - ROTAPV</option>
+        <option>Adubação de Cobertura ( Cultura ) - form solo - FSOLO</option>
+        <option>Adubação de Cobertura ( Cultura ) - soja - SOJA</option>
+        <option>Adubação de Cobertura ( Cultura ) - soja pivô - SOJAPV</option>
+        <option>Adubação de Cobertura ( Cultura ) - sorgo pivô - SORGOPV</option>
+        <option>Adubação de Plantio - form solo - FSOLO</option>
+        <option>Adubação de Plantio - soja - SOJA</option>
+        <option>Adubação de Plantio - soja pivô - SOJAPV</option>
+        <option>Aplicação Biológico - sorgo pivô - SORGOPV</option>
+        <option>Aplicação de Biológico - form solo - FSOLO</option>
+        <option>Aplicação de Biológico - soja - SOJA</option>
+        <option>Aplicação de Biológico - soja pivô - SOJAPV</option>
+        <option>Aplicação de Fungicida - soja - SOJA</option>
+        <option>Aplicação de Fungicida - soja pivô - SOJAPV</option>
+        <option>Aplicação de Fungicida - sorgo pivô - SORGOPV</option>
+        <option>Aplicação de Inseticida - form solo - FSOLO</option>
+        <option>Aplicação de Inseticida - pasto - ROTA</option>
+        <option>Aplicação de Inseticida - pastos pivô - ROTAPV</option>
+        <option>Aplicação de Inseticida - soja - SOJA</option>
+        <option>Aplicação de Inseticida - soja pivô - SOJAPV</option>
+        <option>Aplicação de Inseticida - sorgo pivô - SORGOPV</option>
+        <option>Aplicação de Pós Emergente - soja - SOJA</option>
+        <option>Aplicação de Pós Emergente - soja pivô - SOJAPV</option>
+        <option>Aplicação de Pós Emergente - sorgo pivô - SORGOPV</option>
+        <option>Calcareamento - form solo - FSOLO</option>
+        <option>Calcareamento - soja - SOJA</option>
+        <option>Calcareamento - soja pivô - SOJAPV</option>
+        <option>Catação de raiz  - form solo - FSOLO</option>
+        <option>Colheita - soja - SOJA</option>
+        <option>Colheita - soja pivô - SOJAPV</option>
+        <option>Colheita - sorgo pivô - SORGOPV</option>
+        <option>Construção Lago - INFRA</option>
+        <option>Construção ROTAPV - INFRA</option>
+        <option>Contingência - AMB - ADMGe</option>
+        <option>Contingência - MSA - ADMGe</option>
+        <option>Desmatamento Fazenda Jataí - INFRA</option>
+        <option>Desmatamento Morro Branco - INFRA</option>
+        <option>Dessecação - soja - SOJA</option>
+        <option>Dessecação - soja pivô - SOJAPV</option>
+        <option>Expansão Curral - INFRA</option>
+        <option>Gessamento - form solo - FSOLO</option>
+        <option>Gessamento - soja - SOJA</option>
+        <option>Gessamento - soja pivô - SOJAPV</option>
+        <option>Gradagem - form solo - FSOLO</option>
+        <option>Limpeza de área - AMB - INFRA</option>
+        <option>Manutenção de cerca - AMB - INFRA</option>
+        <option>Manutenção de estrada - AMB - INFRA</option>
+        <option>Manutenção de estrada - MSA - INFRA</option>
+        <option>Piso Galpão de Máquinas - INFRA</option>
+        <option>Plantio das culturas (grãos) - sorgo pivô - SORGOPV</option>
+        <option>Plantio de Palhada - soja - SOJA</option>
+        <option>Plantio de Palhada - soja pivô - SOJAPV</option>
+        <option>Plantio Semente - form solo - FSOLO</option>
+        <option>Plantio Semente - soja - SOJA</option>
+        <option>Plantio Semente - soja pivô - SOJAPV</option>
+        <option>Plantio Semente - sorgo pivô - SORGOPV</option>
+        <option>Poço Artesiano - INFRA</option>
+        <option>Reforma Escritório Fazenda - INFRA</option>
+        <option>Roçada Mecânica - pastos - ROTA</option>
+        <option>Roçada Quimica A - pastos - ROTA</option>
+        <option>Roçada Quimica A - pastos pivô - ROTAPV</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Data</label>
+      <input type="date" id="data">
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label>Horímetro Inicial</label>
+        <input type="number" id="horimetro-inicial" step="0.1" placeholder="0.0">
+      </div>
+      <div class="field">
+        <label>Horímetro Final</label>
+        <input type="number" id="horimetro-final" step="0.1" placeholder="0.0">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Operador</label>
+      <input type="text" id="operador" placeholder="Nome do operador" style="text-transform:uppercase">
+    </div>
+
+    <div class="field">
+      <label>Descrever a Atividade</label>
+      <textarea id="descricao" placeholder="Descreva a atividade realizada..."></textarea>
+    </div>
+
+    <button class="btn btn-primary" onclick="salvar()">SALVAR REGISTRO</button>
+    <button class="btn btn-secondary" onclick="compartilhar()">📤 COMPARTILHAR VIA WHATSAPP</button>
+    <button class="btn btn-secondary" onclick="exportar()" style="margin-top:8px;font-size:0.85rem;opacity:0.7">Só exportar Excel</button>
+    <button class="btn btn-danger" onclick="limparForm()">Limpar formulário</button>
+  </div>
+</div>
+
+<!-- RECORDS TAB -->
+<div id="tab-records" class="tab-content">
+  <div class="records-wrap">
+    <div class="records-toolbar">
+      <span class="records-count" id="count-label">0 registros</span>
+      <button class="delete-btn" onclick="limparTodos()">Apagar todos</button>
+    </div>
+    <div id="lista-registros"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'agro_registros_v2';
+
+  // Set today's date
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('data').value = today;
+
+  function getRegistros() {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  }
+
+  function saveRegistros(arr) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+  }
+
+  function showToast(msg, dur = 2000) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), dur);
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', (i === 0 && tab === 'form') || (i === 1 && tab === 'records'));
+    });
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    if (tab === 'records') renderRegistros();
+  }
+
+  function salvar() {
+    const maquina = document.getElementById('maquina').value.trim();
+    const empresa = document.getElementById('empresa').value.trim();
+    const atividade = document.getElementById('atividade').value.trim();
+    const data = document.getElementById('data').value;
+    const hi = document.getElementById('horimetro-inicial').value;
+    const hf = document.getElementById('horimetro-final').value;
+    const operador = document.getElementById('operador').value.trim().toUpperCase();
+    const desc = document.getElementById('descricao').value.trim().toUpperCase();
+
+    // Validation
+    const required = [
+      ['maquina', maquina],
+      ['empresa', empresa],
+      ['atividade', atividade],
+      ['data', data],
+      ['operador', operador],
+    ];
+
+    let ok = true;
+    required.forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      if (!val) {
+        el.classList.add('field-required');
+        ok = false;
+      } else {
+        el.classList.remove('field-required');
+      }
+    });
+
+    if (!ok) { showToast('⚠ Preencha os campos obrigatórios'); return; }
+
+    const registro = { maquina, empresa, atividade, data, hi: hi || '', hf: hf || '', operador, desc, id: Date.now() };
+    const registros = getRegistros();
+    registros.push(registro);
+    saveRegistros(registros);
+
+    showToast('✓ Registro salvo!');
+    limparForm();
+  }
+
+  function limparForm() {
+    document.getElementById('maquina').value = '';
+    document.getElementById('empresa').value = '';
+    document.getElementById('atividade').value = '';
+    document.getElementById('data').value = today;
+    document.getElementById('horimetro-inicial').value = '';
+    document.getElementById('horimetro-final').value = '';
+    document.getElementById('operador').value = '';
+    document.getElementById('descricao').value = '';
+    document.querySelectorAll('.field-required').forEach(el => el.classList.remove('field-required'));
+  }
+
+  function renderRegistros() {
+    const registros = getRegistros();
+    const lista = document.getElementById('lista-registros');
+    document.getElementById('count-label').textContent = registros.length + ' registro' + (registros.length !== 1 ? 's' : '');
+
+    if (!registros.length) {
+      lista.innerHTML = `<div class="empty-state"><div class="icon">📋</div><p>Nenhum registro ainda.<br>Adicione um novo registro na aba "Novo Registro".</p></div>`;
+      return;
+    }
+
+    lista.innerHTML = [...registros].reverse().map(r => `
+      <div class="record-card">
+        <div class="record-header">
+          <div>
+            <div class="record-machine">${r.maquina}</div>
+            <div class="record-date">${formatDate(r.data)} · ${r.empresa}</div>
+          </div>
+          <button class="delete-btn" onclick="deletar(${r.id})">✕</button>
+        </div>
+        <div class="record-field">Atividade: <span>${r.atividade}</span></div>
+        <div class="record-field">Operador: <span>${r.operador}</span></div>
+        <div class="record-field">Horímetro: <span>${r.hi || '—'} → ${r.hf || '—'}</span></div>
+        ${r.desc ? `<div class="record-desc">${r.desc}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function formatDate(d) {
+    if (!d) return '';
+    const [y, m, day] = d.split('-');
+    return `${day}/${m}/${y}`;
+  }
+
+  function deletar(id) {
+    const registros = getRegistros().filter(r => r.id !== id);
+    saveRegistros(registros);
+    renderRegistros();
+    showToast('Registro removido');
+  }
+
+  function limparTodos() {
+    if (!getRegistros().length) return;
+    if (confirm('Apagar todos os registros? Esta ação não pode ser desfeita.')) {
+      saveRegistros([]);
+      renderRegistros();
+      showToast('Todos os registros apagados');
+    }
+  }
+
+  function gerarXlsx() {
+    const registros = getRegistros();
+    const data = [
+      ['Máquina', 'Empresa', 'Atividade', 'Data', 'Horimetro Inicial', 'Horimetro final', 'Operador', 'Descrever a Atividade'],
+      ...registros.map(r => [r.maquina, r.empresa, r.atividade, r.data, r.hi, r.hf, r.operador, r.desc])
+    ];
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = [14,10,40,12,14,14,18,40].map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Planilha1');
+    return { wb, nome: `registros_${new Date().toISOString().slice(0,10)}.xlsx` };
+  }
+
+  function exportar() {
+    const registros = getRegistros();
+    if (!registros.length) { showToast('Nenhum registro para exportar'); return; }
+    const { wb, nome } = gerarXlsx();
+    XLSX.writeFile(wb, nome);
+    showToast('✓ Excel exportado!');
+  }
+
+  async function compartilhar() {
+    const registros = getRegistros();
+    if (!registros.length) { showToast('⚠ Nenhum registro para enviar'); return; }
+
+    if (!navigator.share || !navigator.canShare) {
+      exportar();
+      showToast('Compartilhamento indisponível — arquivo baixado', 3000);
+      return;
+    }
+
+    try {
+      const { wb, nome } = gerarXlsx();
+      const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const file = new File([blob], nome, { type: blob.type });
+
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'Registro de Atividades',
+          text: `Registros do dia ${new Date().toLocaleDateString('pt-BR')}`,
+        });
+        showToast('✓ Arquivo compartilhado!');
+      } else {
+        exportar();
+        showToast('Compartilhe o arquivo baixado pelo WhatsApp', 3000);
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        exportar();
+        showToast('Arquivo baixado — envie pelo WhatsApp', 3000);
+      }
+    }
+  }
+</script>
+</body>
+</html>
